@@ -1,0 +1,842 @@
+\documentclass[12pt]{article}  % 官方要求字号不小于 12 号，此处选择 12 号字体
+% \linespread{1.1}
+% \bibliographystyle{plain}
+% 本模板不需要填写年份，以当前电脑时间自动生成
+% 请在以下的方括号中填写队伍控制号
+\usepackage[2420494]{easymcm}  % 载入 EasyMCM 模板文件
+\problem{C}  % 请在此处填写题号
+% \usepackage{mathptmx}  % 这是 Times 字体，中规中矩 
+\usepackage{palatino}  % mathpazo 这palatino是 COMAP 官方杂志采用的更好看的 Palatino 字体，可替代以上的 mathptmx 宏包
+\usepackage{pdfpages}
+\usepackage{longtable}
+\usepackage{tabu}
+\usepackage{threeparttable}
+\usepackage{listings}
+\usepackage{paralist}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{color}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{hyperref}
+\graphicspath{{img/}}          % 此处{img/}为相对路径，注意加上“/”
+\let\itemize\compactitem
+\let\enditemize\endcompactitem
+
+\newcommand{\upcite}[1]{\textsuperscript{\textsuperscript{\cite{#1}}}}
+\title{Momentum: the invisible determinants of sports matches}  % 标题
+
+% 如需要修改题头（默认为 MCM/ICM），请使用以下命令（此处修改为 MCM）
+%\renewcommand{\contest}{MCM}
+
+%文档开始
+\begin{document}
+	
+	% 此处填写摘要内容
+	\begin{abstract}
+		The 2023 Wimbledon men's singles final was up and down, with dominant players constantly switching. It is considered to be the strength or force gained by motion or by a series of events, known as momentum. This paper aims to develop a quantitative model of player performance and momentum based on the provided dataset, to investigate the correlation between them, and to develop a predictive model to predict match swings.
+		
+		For Problem 1:After data pre-processing, we build a player performance evaluation model to quantify the performance of players and describe the match flow. Firstly, we consider that the points can reflect the performance of the players, and calculate the winning rate of the server as \textbf{67.31\%}. Then, we construct the \textbf{exponential function} and calculate that the weight of serve points is \textbf{0.4} and the weight of return points is \textbf{0.6}. Then, based on the quantitative expression of weighted players' performances, we describe the match flow in terms of the difference between the performances of the players on both sides. Finally, we apply the model to three matches to visualize the match flow.
+		
+		For Problem 2: We establish a player momentum evaluation model to quantify momentum and analyze the correlation between performance and momentum. Firstly, based on data analysis, we determine six momentum evaluation indicators. Then, based on the \textbf{CRITIC method}, we identify the weights of the indicators as shown in the table\ref{1}, to get the quantitative expression of momentum. Finally, based on \textbf{linear regression} and \textbf{Pearson's coefficient} method, we find that there is a strong linear correlation between player's momentum and match swings.
+		
+		For Problem 3: We develop a match swings prediction model to predict match swings and get the most relevant factors. First, we find the difference between the six momentum evaluation indicators of the two sides of the match to get the six influencing factors. Then, based on the \textbf{Random Forest} algorithm, we build a prediction model that takes the influencing factors as feature inputs and the match swings points as target inputs, and derives the most relevant features as the \textbf{volley points} and \textbf{break point}s. Finally, we propose match strategies under different momentum swings.
+		
+		For Problem 4: We test and generalise the match swings prediction model. First, we select a test set, figure the \textbf{AUC} and combine it with a \textbf{confusion matrix} to evaluate the predictive performance of the model. We calculate \textbf{AUC = 0.76} and \textbf{F1 Score = 0.675}, which reflects the good predictive performance of our model. We then \textbf{generalise} the model to other types of matches and find that the model has high generalisability.
+		
+		For Problem 5: We summarise the results in a memo to provide coaches with information relevant to momentum.
+		
+		Finally, we conduct a sensitivity analysis of the model to investigate the effect of changes in the parameters of the model variables on the results.
+		
+		% 美赛论文中无需注明关键字。若您一定要使用，
+		% 请将以下两行的注释号 '%' 去除，以使其生效
+		\vspace{5pt}  
+		\textbf{Keywords}: Performance; Momentum; Exponential Function; Criteria Importance Through Intercriteria Correlation; Pearson Coefficient; Random Forest%分号分隔，除专有名词和第一个首字母外其他单词首字母不大写
+		
+	\end{abstract}
+	
+	\maketitle  % 生成 Summary Sheet
+	
+	\tableofcontents  % 生成目录
+
+    \section{Introduction}
+
+    \subsection{Background}
+    Stone, as a durable building material, symbolizes eternity. Despite its strong resistance to wear, prolonged use still leads to erosion, particularly in ancient temples and churches, where the central parts of the steps are often more worn than the edges, forming arc-shaped depressions. These signs of wear reveal the history of the building's use, but due to the large span of time between renovations and reconstructions, determining the precise construction date becomes challenging. Worn steps not only reflect the history of the building but also provide significant insights into human activity and social change.
+    \begin{figure}[htbp]
+        \centering
+        {
+            \begin{minipage}[b]{.3\linewidth}
+                \centering
+                \includegraphics[width=5cm, height=4cm]{1.png}  % 固定宽度和高度
+            \end{minipage}
+        }
+        {
+             \begin{minipage}[b]{.3\linewidth}
+                \centering
+                \includegraphics[width=5cm, height=4cm]{2.png}  % 固定宽度和高度
+            \end{minipage}
+        }
+        \caption{The stairs of the famous Great Wall and the Leaning Tower of Pisa}
+    \end{figure}
+    
+    
+    \subsection{Restatement of the Problem}
+    
+    The task is to develop a model to analyze the wear patterns on a set of stairs in order to draw conclusions about their usage over time. This model should help archaeologists make inferences about the stairs' usage, construction, and maintenance history. The key questions to address are:
+    
+    \begin{itemize}
+        \setlength{\parsep}{0ex} %段落间距
+        \setlength{\topsep}{2ex} %列表到上下文的垂直距离
+        \setlength{\itemsep}{1ex} %条目间距
+        \item How often were the stairs used?
+        \item Was a certain direction of travel favored by the people using the stairs?
+        \item How many people used the stairs simultaneously (for example, did pairs of people climb side-by-side or travel single file)?
+        \item Is the wear on the stairs consistent with the information available (e.g., age, material, and historical context)?
+        \item What is the age of the stairwell, and how reliable is the estimated age?
+        \item What repairs or renovations have been conducted on the stairs?
+        \item Can the source of the material (e.g., stone or wood) be determined, and does the wear pattern match the expected characteristics of materials from the presumed source (e.g., quarry or tree type)?
+        \item What can be inferred about the number of people using the stairs on a typical day? Was there a large number of people using the stairs in a short period, or were there fewer people using them over a long period?
+        \end{itemize}
+
+
+    \subsection{Our Work}
+    
+    
+    \section{Model Preparations}
+    
+
+
+%\begin{figure}[htbp]  %h此处，t页顶，b页底，p独立一页，浮动体出现的位置
+%\centering  %图表居中
+%\includegraphics[width=.9\textwidth]{Flow_Chart.png} %图片的名称或者路径之中有空格会出问题 
+%\caption{Flow Chart of Our Work} % 图片标题 
+%\end{figure}
+%\vspace{-0.8cm}
+
+\subsection{Assumptions and Explanations}
+To simplify the problem and make it convenient for us to simulate real-life 
+conditions, we make the following basic assumptions, each of which is properly explained.
+
+\begin{enumerate}[\bfseries \textit{*Assumption*} 1:]
+    \item \textbf{The volume of the stair renovation section is approximately ten percent of the total stair volume.}\\
+    \textbf{\textit{Explanation:}} When renovating stairs, only a limited portion of the total stair structure requires modification, estimated at around 10\% of the total volume.
+
+    \item \textbf{When a section of stairs undergoes renovation, most of the stairs will have renovation treatment.}\\
+    \textbf{\textit{Explanation:}} Renovation is typically comprehensive, affecting the majority of the stair structure rather than isolated small sections.
+
+    \item \textbf{People tend to follow a principle of staying to the right or left when ascending or descending stairs.}\\
+    \textbf{\textit{Explanation:}} Human movement on stairs follows a predictable pattern of lateral movement, typically adhering to a consistent side (right or left) during navigation.
+
+    \item \textbf{The selection of foothold points on stairs is random.}\\
+    \textbf{\textit{Explanation:}} Individuals do not follow a predetermined pattern when choosing where to place their feet on each step, introducing an element of unpredictability to stair movement.
+
+    \item \textbf{Stairs have a specific daily usage time, with an assumed usage time proportion.}\\
+    \textbf{\textit{Explanation:}} The stairs experience a defined period of use each day, with a predictable distribution of usage times across different periods.
+
+    \item \textbf{People ascending or descending the stairs are strangers to each other, ensuring independence between sample points.}\\
+    \textbf{\textit{Explanation:}} Each individual using the stairs is considered an independent observation, with no interaction or mutual influence between different users.
+\end{enumerate}
+
+In addition, other assumptions have been made to simplify the analysis of individual parts. These assumptions will be addressed later in the text at the appropriate places.
+
+\section{Notations}
+Some of the key mathematical notations used in this paper are listed in the Table \ref{tab}
+\begin{table}[htbp]
+	\begin{center}
+		\caption{Notations}
+		\begin{tabular}{m{1.5cm} m{12.1cm}}%具体数字依照具体情况更改
+			\toprule[2pt]
+			\multicolumn{1}{m{2.7cm}}{\centering Symbol}%具体数字依照具体情况更改
+			&\multicolumn{1}{m{12cm}}{\centering Description }\\%具体数字依照具体情况更改
+			\midrule
+			$\xi$& Probability of the server scoring \\\vspace{2pt}
+			$X$& The number of times a player serves points\\\vspace{2pt}
+			$Y$& The number of times a player returns points \\\vspace{2pt}
+			$W_1$& The weight of the serve point \\\vspace{2pt}
+			$W_2$& The weight of the return point \\\vspace{2pt}
+			$x_{ij}$& Value of the $j$th point of the $i$th evaluation indicator for player 1\\\vspace{2pt}
+			$y_{ij}$& Value of the $j$th point of the $i$th evaluation indicator for player 2\\\vspace{2pt}
+			$x_i$& Sum of the $i$th indicators of player 1\\\vspace{2pt}
+			$y_i$& Sum of the $i$th indicators of player 2\\\vspace{2pt}
+			$S$& Variability of momentum evaluation indicators\\\vspace{2pt}
+			$R$& Conflict of momentum evaluation indicators\\\vspace{2pt}
+			$W$& Weight of momentum evaluation indicators
+			\\%字后一行下面没有vspace
+		
+			\bottomrule[2pt]
+		\end{tabular}
+		\label{tab}
+		
+		\begin{tablenotes}%以下需要notes才加
+			\footnotesize
+			\item[*] *There are some variables that are not listed here and will be discussed in detail in each section. %此处加入注释*信息
+		\end{tablenotes}
+	\end{center}
+\end{table}
+
+\section{Data Pre-processing}
+\subsection{Missing Values Processing}
+By observing the dataset, there are missing values in the speed\_mph, serve\_width, serve\_depth, and return\_depth columns, which are denoted by NA in the table. For this, the missing values are processed as follows:
+
+\begin{enumerate}[\bfseries 1.]
+	\setlength{\parsep}{0ex} 
+	\setlength{\topsep}{2ex} 
+	\setlength{\itemsep}{1ex} 
+	\item \textbf{For the missing data in speed\_mph:} Since these are numerical missing values, they can be approximated by the mean value method, which uses the average of the two adjacent speed values as an approximation of the missing value at that place.
+	
+	\item \textbf{For the missing data in serve\_width, serve\_depth, and return\_depth:} Since they are non-numeric missing values, it is not possible to obtain their original values by approximation. However, these missing values have no effect on the research.
+\end{enumerate}
+
+\subsection{Abnormal Values Processing}
+Using Python to analyze the dataset, three types of abnormal values are identified. The processing performed is shown below:
+\begin{enumerate}[\bfseries 1.]
+	\setlength{\parsep}{0ex} %段落间距
+	\setlength{\topsep}{0.5pt} %列表到上下文的垂直距离
+	\setlength{\itemsep}{0.5pt} %条目间距
+	\item \textbf{Elapsed time anomalies}
+	
+	In the elapsed\_time column, there are data anomalies in rows 586 to 636. Therefore, 24 hours are subtracted from each elapsed time as processed data.
+
+	\item \textbf{Average distance run anomalies}
+	
+	It is found that some of the data in columns p1\_distance\_run, p2\_distance\_run, and rally\_count do not match the actual situation and are considered abnormal values. Calculating the associated mean and variance, and setting the sum of the mean and triple standard deviation as the threshold, the following figure was plotted:
+
+	where the horizontal dotted line represents the threshold of the distance run. Scattered points below the dotted line represent normal values, while Scattered points above the dotted line represent abnormal values. In addition, the missing parts in both figures are caused by missing data in the dataset.
+	
+	For the abnormal values, the average distance run when the number of shots is the same is used instead.
+	
+	\item \textbf{Distance run difference anomalies}
+	
+	When analyzing the data in the columns p1\_distance\_run and p2\_distance\_run, it is observed that the difference between the distance run by the two players in some cases is too large and impractical, therefore they are considered to be anomalies.
+	
+	Accordingly, the results of the processing of the two columns of data are shown below:
+
+	
+	Therefore, it is considered that when the distance run difference between two players exceeds 17.03 meters, the corresponding data is considered an anomaly.
+	
+	However, since the actual situation at the time of the match is not known, these seemingly abnormal data may fall within the correct range. Therefore, these data are retained to avoid the loss of useful information due to the over-processing of data.
+\end{enumerate}
+
+\section{\textbf{Model I:Analysis of Stair Usage Patterns: Frequency, Directional Preferences, and User Interaction}}
+
+
+
+\subsection{Model Overview}
+This research aims to analyze stair wear patterns to reconstruct human activity patterns in historical buildings. In ancient structures, stairs often exhibit distinctive wear characteristics: central portions show more significant wear than edges, forming noticeable arc-shaped depressions. This phenomenon not only records the building's usage history but also provides crucial insights into past human behaviors. To systematically study this phenomenon, we need to construct a mathematical model describing stair wear patterns to infer historical usage patterns.
+
+Our model addresses three core questions:
+\begin{enumerate}
+   \item What is the frequency distribution of stair usage? Specifically, whether the stairs experienced intensive short-term use or long-term low-frequency use
+   \item Did users demonstrate preferential walking directions?
+   \item What was the distribution of simultaneous users, particularly regarding side-by-side versus single-file movement patterns?
+\end{enumerate}
+
+\subsection{Model Building}
+Based on the Central Limit Theorem and our assumptions, we construct the model in three hierarchical levels:
+
+\begin{enumerate}
+   \item Single-Person Distribution Model: Considering that foot placement is influenced by multiple random factors, according to the Central Limit Theorem, its distribution approximately follows a normal distribution. Accounting for walking habits, the distribution function is expressed as:
+   \begin{equation}
+       f(x) = Ae^{-\frac{(x-\mu)^2}{2\sigma^2}}
+   \end{equation}
+   where $A$ represents the normalization coefficient, $\mu$ denotes the mean (reflecting walking preferences), and $\sigma$ is the standard deviation.
+
+   \item Multiple-Person Parallel Model: We introduce the following key parameters:
+   \begin{itemize}
+       \item $d$: Lateral width of stairs
+       \item $w$: Average width occupied by a single person
+       \item $s$: Minimum comfortable interpersonal distance
+       \item $\lambda$: Average arrival rate per unit time
+   \end{itemize}
+   
+   The theoretical maximum capacity is defined as:
+   \begin{equation}
+       N_{max} = \left\lfloor\frac{d}{w+s}\right\rfloor
+   \end{equation}
+
+   \item Comprehensive Wear Model: Considering both ascending and descending traffic flows and natural wear, we derive the wear depth distribution function:
+   \begin{equation}
+       W(x,t) = \sum_{m=1}^{N_{max}} [Q_m \cdot f_m(x)] \cdot t + C
+   \end{equation}
+   
+   where $Q_m$ follows a Poisson distribution:
+   \begin{equation}
+       Q_m = P(X = m) = \frac{(\lambda t)^m}{m!}e^{-\lambda t}
+   \end{equation}
+\end{enumerate}
+
+\subsection{Model Solution}
+Based on our mathematical model, we employ the following methods to address the three core questions:
+
+For usage frequency analysis, we examine the temporal evolution characteristics of the $W(x,t)$ function. High wear depth with small $t$ values indicates intensive short-term usage, while the opposite suggests long-term low-density usage patterns.
+
+For directional preference determination, we employ a dual verification approach:
+\begin{enumerate}
+   \item Maximum Point Analysis: Locating the extreme points of $W(x,t)$ to identify areas of highest usage frequency
+   \item Regional Integration Analysis: Using the stair centerline as a boundary, we calculate the ratio of wear areas:
+   \begin{equation}
+       R = \frac{\int_{0}^{d/2} W(x,t)dx}{\int_{d/2}^{d} W(x,t)dx}
+   \end{equation}
+\end{enumerate}
+
+For determining simultaneous user numbers, we adopt different analytical strategies based on stair width:
+\begin{itemize}
+   \item For wide stairs (large $d$), we analyze the number of extreme points in $W(x,t)$
+   \item For narrow stairs, we optimize the fitting of $W(x,t)$ functions with different $N_{max}$ values, selecting the $N_{max}$ value with the highest fitting accuracy as the estimated number of simultaneous users
+\end{itemize}
+
+Through this hierarchical solution method, we can extract significant information about historical building usage patterns from wear data.
+
+\subsection{Results of Problem II}
+
+
+\subsection{Results of Problem III}
+
+\subsubsection{Pattern 1: Three Separated Peaks}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=.9\textwidth]{Pattern 1 (Three Separated Peaks)_analysis.png}
+    \caption{The stairs of the famous Great Wall and the Leaning Tower of Pisa}
+\end{figure}
+The analysis of Pattern 1 reveals three distinct, well-separated Gaussian distributions with minimal interference. The primary characteristics are:
+\begin{itemize}
+    \item Peak 1: Located at position $x = 76.306$ with amplitude $A = 0.820$ and standard deviation $\sigma = 6.252$
+    \item Peak 2: Centered at $x = 49.676$ with amplitude $A = 0.781$ and standard deviation $\sigma = 7.362$
+    \item Peak 3: Positioned at $x = 25.746$ with amplitude $A = 0.721$ and standard deviation $\sigma = 7.115$
+\end{itemize}
+
+The distribution parameters suggest a highly organized traffic pattern with approximately uniform spacing ($\Delta x \approx 25$ units) between peaks. The similar amplitudes ($0.721 \leq A \leq 0.820$) and relatively narrow standard deviations ($6.252 \leq \sigma \leq 7.362$) indicate consistent usage patterns. This configuration strongly suggests the presence of structured traffic management, possibly through physical or cultural guidance systems.
+
+\subsubsection{Pattern 2: Two Separated Peaks}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=.9\textwidth]{Pattern 2 (Two Separated Peaks)_analysis.png}
+    \caption{The stairs of the famous Great Wall and the Leaning Tower of Pisa}
+\end{figure}
+Pattern 2 exhibits two distinct peaks with notably different characteristics:
+\begin{itemize}
+    \item Left Peak: $x = 28.054$, $A = 0.833$, $\sigma = 8.888$
+    \item Right Peak: $x = 69.181$, $A = 0.963$, $\sigma = 12.599$
+\end{itemize}
+
+The significant separation between peaks ($\Delta x \approx 41$ units) indicates clear directional segregation. The right peak's larger amplitude and standard deviation ($A = 0.963$, $\sigma = 12.599$) suggests more frequent but less concentrated usage, while the left peak's parameters ($A = 0.833$, $\sigma = 8.888$) indicate more disciplined traffic flow patterns.
+
+\subsubsection{Pattern 3: Two Overlapping Peaks}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=.9\textwidth]{Pattern 3 (Two Overlapping Peaks)_analysis.png}
+    \caption{The stairs of the famous Great Wall and the Leaning Tower of Pisa}
+\end{figure}
+The analysis reveals a complex interaction between two overlapping distributions:
+\begin{itemize}
+    \item Primary Peak: $x = 50.535$, $A = 0.880$, $\sigma = 16.596$
+    \item Secondary Peak: $x = 68.569$, $A = 0.166$, $\sigma = 19.744$
+\end{itemize}
+
+The substantial standard deviations ($\sigma > 16$) and peak overlap indicate less structured movement patterns. The primary peak's dominance ($A = 0.880$) combined with the secondary peak's low amplitude ($A = 0.166$) suggests a main traffic flow with peripheral usage. The large standard deviations imply significant lateral movement during transit, possibly due to high-density traffic conditions.
+
+\subsubsection{Pattern 4: Three Overlapping Peaks}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=.9\textwidth]{Pattern 4 (Three Overlapping Peaks)_analysis.png}
+    \caption{The stairs of the famous Great Wall and the Leaning Tower of Pisa}
+\end{figure}
+This pattern demonstrates complex interactions among three overlapping distributions:
+\begin{itemize}
+    \item Central Peak: $x = 43.296$, $A = 0.827$, $\sigma = 20.996$
+    \item Middle Peak: $x = 64.502$, $A = 0.343$, $\sigma = 13.500$
+    \item Right Peak: $x = 89.845$, $A = 0.129$, $\sigma = 8.696$
+\end{itemize}
+
+The distribution parameters reveal several key characteristics:
+\begin{enumerate}
+    \item A dominant central peak with the largest amplitude and standard deviation
+    \item Decreasing amplitudes from center to edge ($0.827 \rightarrow 0.343 \rightarrow 0.129$)
+    \item Varying standard deviations indicating different levels of spatial dispersion
+\end{enumerate}
+
+This pattern suggests a high-density, relatively unstructured traffic flow with significant interaction between different user groups. The gradual decrease in amplitude from center to edge ($A: 0.827 \rightarrow 0.129$) coupled with the varying standard deviations ($\sigma: 20.996 \rightarrow 8.696$) indicates a natural transition from dense central traffic to lighter peripheral usage.
+
+\subsubsection{Comparative Analysis}
+The four patterns reveal distinct usage characteristics:
+\begin{itemize}
+    \item Pattern 1 represents the most organized usage, with clear separation and consistent parameters
+    \item Pattern 2 shows clear directional segregation with asymmetric usage intensity
+    \item Pattern 3 indicates high-density traffic with minimal organizational structure
+    \item Pattern 4 demonstrates complex multi-directional flow with natural self-organization
+\end{itemize}
+
+These results provide quantitative insights into historical human movement patterns, demonstrating how architectural design and cultural norms influence traffic flow organization. The analysis suggests that different usage patterns may correspond to different historical periods or cultural contexts, offering valuable information for archaeological and architectural studies.
+
+\section{\textbf{Model II:A Comprehensive Framework for Thermoluminescence-Based Staircase Dating and Renovation Analysis}}
+
+
+
+
+
+\subsection{Model Overview}
+To determine the age of historical staircases and assess potential renovations, we propose an integrated Archaeological Dating and Renovation Assessment (ADRA) model. This model combines high-precision thermoluminescence dating with systematic sampling strategies to provide both accurate age estimates and renovation detection. The framework addresses two critical aspects: establishing the construction timeline and identifying historical modifications, while maintaining the structural integrity of the archaeological site.
+
+\subsection{Model Building}
+
+The model construction consists of three primary components:
+
+\subsubsection{Age Determination Component}
+The age calculation follows the fundamental thermoluminescence dating equation:
+
+\begin{equation}
+    Age = \frac{D_e}{D_r}
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $D_e$ represents the equivalent dose (Gy)
+    \item $D_r$ denotes the annual dose rate (Gy/year)
+\end{itemize}
+
+The annual dose rate is calculated by:
+
+\begin{equation}
+    D_r = f(U, Th, K)
+\end{equation}
+
+where U, Th, and K represent the radioactive element concentrations in the sample and surrounding environment.
+
+\subsubsection{Sampling Strategy}
+For an n-floor building, the sampling protocol follows:
+
+\begin{equation}
+    N_{blocks} = \sqrt{n}
+\end{equation}
+
+For each block:
+\begin{itemize}
+    \item Random selection of 2 floors
+    \item 3 sampling points per floor (edge, center, high-frequency area)
+    \item 3 parallel samples per point
+\end{itemize}
+
+\subsubsection{Renovation Detection Model}
+The renovation identification criterion is defined as:
+
+\begin{equation}
+    R = \begin{cases} 
+        1, & \text{if } |\Delta t| > 40 \text{ years} \\
+        0, & \text{otherwise}
+    \end{cases}
+\end{equation}
+
+where $\Delta t$ represents the age difference between samples.
+
+\subsection{Model Solution}
+
+The solution implementation follows a three-phase approach:
+
+\subsubsection{Phase 1: Sample Analysis}
+\begin{enumerate}
+    \item Measure equivalent dose using Single Aliquot Regenerative (SAR) method
+    \item Apply Blue TL/ITL techniques with appropriate optical filters
+    \item Calculate annual dose rate through elemental analysis
+\end{enumerate}
+
+\subsubsection{Phase 2: Age Determination}
+The age calculation process incorporates:
+\begin{equation}
+    \sigma_{total} = \sqrt{\sigma_{De}^2 + \sigma_{Dr}^2}
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $\sigma_{De}$ represents equivalent dose uncertainty
+    \item $\sigma_{Dr}$ represents annual dose rate uncertainty
+\end{itemize}
+
+\subsubsection{Phase 3: Reliability Assessment}
+The model's reliability is validated through:
+\begin{itemize}
+    \item Overdispersion analysis (4.7\% for Blue TL-SAR)
+    \item Cross-validation with C-14 dating results
+    \item Sampling confidence level > 99\% for buildings with 10-100 floors
+\end{itemize}
+
+The solution provides a comprehensive age determination with error margins of approximately ±30-40 years for samples within 6000 years, significantly more precise than traditional C-14 methods. The renovation detection maintains a confidence level exceeding 99\% across the specified building height range while ensuring non-destructive sampling.
+\subsection{Results Analysis}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=.9\textwidth]{age_analysis_result.png}
+    \caption{The stairs of the famous Great Wall and the Leaning Tower of Pisa}
+\end{figure}
+
+The analysis of 100 samples reveals statistically significant patterns in the age determination accuracy. Our comprehensive examination shows an average absolute error rate of 8.62\%, with error bounds defined by:
+
+\begin{equation}
+\text{Error Range} = [-6.13\%, +39.26\%]
+\end{equation}
+
+The data demonstrates a notable systematic bias in the estimations, with 84 samples (84\%) showing overestimation and only 16 samples (16\%) showing underestimation. This asymmetric distribution suggests a consistent methodological bias that merits further investigation. The reliability of the measurements can be characterized through a standardized index:
+
+\begin{equation}
+\text{Reliability Index} = \frac{\text{Samples within } \pm10\% \text{ error}}{\text{Total samples}} \times 100\%
+\end{equation}
+
+From the visualization, we observe several critical patterns in the age determination process. The error rate distribution reveals increasing variability with sample age, particularly evident in older samples. This pattern manifests as a widening gap between accurate and estimated ages in the upper range of measurements, suggesting decreased precision for older specimens.
+
+The magnitude of positive errors (overestimation) significantly exceeds that of negative errors (underestimation), with maximum values of 39.26\% and -6.13\% respectively. This asymmetry indicates a systematic tendency toward age overestimation in the current methodology. The temporal distribution of errors shows no clear periodic pattern, suggesting that the bias is inherent to the measurement process rather than related to specific time periods or sample batches.
+
+Based on these findings, we recommend implementing calibration adjustments to address the overestimation bias, particularly for older samples where accuracy diminishes. Additional validation steps should be considered for measurements showing error rates exceeding 20\%, and correction factors may be necessary for older samples to maintain consistent accuracy across the full age spectrum.
+
+While the current average error rate of 8.62\% remains acceptable for many archaeological applications, the systematic overestimation bias should be factored into result interpretation and future methodological refinements. The observed error patterns suggest that while the method provides reliable relative dating, absolute age determinations may benefit from additional calibration, particularly for samples in the upper age range.
+
+
+
+\section{\textbf{Model III:A Dual-Model Framework for Historical Stair Usage Pattern Analysis}}
+\subsection{Model Overview}
+To analyze the wear patterns of historical stairs and verify their consistency with available information, we propose a dual-model framework. This framework combines frequency of use analysis with expected wear patterns to provide quantitative insights into historical usage patterns.
+
+The framework consists of three main components:
+\begin{enumerate}
+    \item A usage frequency model that captures periodic patterns of stair utilization
+    \item An expected wear model that predicts material degradation over time
+    \item A comparative analysis system that evaluates the consistency between observed and predicted wear patterns
+\end{enumerate}
+
+\subsection{Model Building}
+
+\subsubsection{Usage Frequency Model}
+The usage frequency model is expressed as:
+
+\begin{equation}
+    F(t) = k \cdot u(t) + \epsilon(t)
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $F(t)$ represents the frequency of use at time $t$
+    \item $k$ is the usage coefficient
+    \item $u(t)$ is the base usage function
+    \item $\epsilon(t)$ represents random disturbances
+\end{itemize}
+
+The base usage function incorporates periodic patterns:
+
+\begin{equation}
+    u(t) = A + B\sin(\omega t) + C\cos(\omega t)
+\end{equation}
+
+\subsubsection{Expected Wear Model}
+The expected wear model is defined as:
+
+\begin{equation}
+    W(t) = \alpha t^\beta + \gamma
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $W(t)$ is the expected wear at time $t$
+    \item $\alpha$ represents the wear rate coefficient
+    \item $\beta$ is the wear progression exponent
+    \item $\gamma$ accounts for initial conditions
+\end{itemize}
+
+\subsection{Model Solution}
+
+\subsubsection{Parameter Estimation}
+We employ maximum likelihood estimation (MLE) to determine model parameters:
+
+\begin{equation}
+    \hat{\theta} = \argmax_{\theta} \sum_{i=1}^{n} \log p(x_i|\theta)
+\end{equation}
+
+where $\theta$ represents the parameter vector $[\alpha, \beta, \gamma, k]$.
+
+\subsubsection{Consistency Analysis}
+To evaluate the consistency between observed wear patterns and historical usage information, we define the consistency metric:
+
+\begin{equation}
+    C = \frac{1}{T}\int_{0}^{T} |W(t) - M(t)| dt
+\end{equation}
+
+where $M(t)$ represents measured wear patterns.
+
+\subsubsection{Numerical Implementation}
+The solution algorithm follows these steps:
+\subsubsection{Numerical Implementation}
+The solution algorithm follows these steps:
+
+\begin{algorithm}
+\caption{Wear Pattern Analysis}
+\begin{algorithmic}[1]
+\STATE Initialize parameters $\theta_0$
+\STATE Collect wear measurements $M(t)$
+\FOR{each iteration}
+    \STATE Update frequency model parameters
+    \STATE Calculate expected wear pattern
+    \STATE Evaluate consistency metric
+    \IF{convergence criterion met}
+        \STATE \textbf{break}
+    \ENDIF
+\ENDFOR
+\STATE \RETURN optimal parameters and consistency score
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Validation Criteria}
+The model's validity is assessed using:
+
+\begin{equation}
+    MSE = \frac{1}{n}\sum_{i=1}^{n}(W(t_i) - M(t_i))^2
+\end{equation}
+
+\begin{equation}
+    R^2 = 1 - \frac{\sum_{i=1}^{n}(W(t_i) - M(t_i))^2}{\sum_{i=1}^{n}(M(t_i) - \bar{M})^2}
+\end{equation}
+
+The solution is considered acceptable when $MSE < \epsilon$ and $R^2 > 0.95$, where $\epsilon$ is a predetermined threshold based on measurement precision.
+
+
+\subsection{Result Analysis}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=.9\textwidth]{wear_analysis_refined.png}
+    \caption{The stairs of the famous Great Wall and the Leaning Tower of Pisa}
+\end{figure}
+The wear analysis results demonstrate several significant patterns in the stair degradation process. The upper graph shows a clear comparison between actual wear (blue solid line) and expected wear (red dashed line) over a ten-year period. The actual wear pattern exhibits remarkable stability, maintaining a relatively constant level between 0.15mm and 0.20mm throughout the observation period, with minor periodic fluctuations that likely correspond to seasonal usage patterns. This stability is further emphasized by the narrow uncertainty range (blue shaded area), indicating high confidence in the measurements.
+
+In contrast, the expected wear follows a distinctly different trajectory, characterized by a rapid initial increase in the first year, followed by a more gradual, logarithmic growth pattern reaching approximately 0.42mm by year 10. This divergence between expected and actual wear patterns suggests that our initial theoretical model may have overestimated the cumulative effects of continuous usage on stair degradation.
+
+The lower graph, displaying the smoothed error analysis, provides additional insights into the model's performance. The error starts near zero but quickly develops a negative trend, stabilizing at approximately -0.20mm after year 4. This systematic negative error indicates that our expected wear model consistently overestimates the actual wear, particularly in the later years. The smoothness of the error curve, with only minor fluctuations after the initial adjustment period, suggests that while our model may not accurately predict the absolute magnitude of wear, it does capture the general stability of the wear process.
+
+The observed patterns highlight an important finding: the actual wear mechanism appears to reach a quasi-steady state much earlier than anticipated, possibly due to material hardening or the development of a stable wear surface. This result challenges the conventional assumption of continuous degradation and suggests that historical staircases may be more resilient to long-term wear than previously thought.
+
+
+
+\section{Testing and Extension of Match Swing Prediction Model}
+
+\subsection{Testing of the Model}
+Three matches visualizing the match flow in Problem 1 are selected as the test set with match\_id are '2023-wimbledon-1301', '2023-wimbledon-1701', '2023-wimbledon-1308'. The test is performed using the Random Forest based match swing prediction model. The preliminary prediction accuracy is 71.3\%, which indicates that the prediction model we developed has a good prediction ability on the given test set.
+
+In order to analyse the performance of the model more comprehensively, ROC curves are plotted and further evaluated using AUC figures combined with confusion matrices.
+
+
+
+Using a combination of the two methods provides insight into the model's overall classification ability (via AUC) and the model's predictive performance on different categories (via the confusion matrix).
+
+Taking the above analyses into account, the results for the test set are as follows:
+
+
+
+Firstly, the AUC method is used: in combination with Figure \ref{pic17}, the calculation of $AUC = 0.76$ indicates that the model has a good classification ability and is able to differentiate between positive and negative class samples to a large extent.
+
+Then, the confusion matrix method is used: the Precision and Recall are calculated as:
+
+\begin{equation}
+	P=\frac{TP}{TP + FP}
+\end{equation}
+
+\begin{equation}
+	R=\frac{TP}{TP + FN}
+\end{equation}
+
+By calculation, $[[TP, FN], [FP, TN]]=[[25, 14], [10, 73]]$.
+
+Accordingly, the F1 Score is calculated with the following formula:
+
+\begin{equation}
+	F1=\frac{2(  P \cdot R )}{ P +  R}
+\end{equation}
+
+Calculating the $F1 = 0.675$, it shows that our model performs relatively well in terms of the balance between precision and recall.
+
+Combining the results of AUC and $F1$ calculation, it reflects the good performance of our model.
+
+\subsection{Identification of Other Impact Indicators}
+There are other indicators that affect a player's momentum, such as consecutive points. When a player scores consecutive points, he is stimulated and inspired, and his momentum increases. The opponent will feel pressure and frustration, and his momentum will decrease accordingly.
+
+In addition, the hitting style, serving speed, and other indicators can reflect the player's competitive state and also can reflect the player's momentum. At the same time, some off-court factors such as the weather and the reaction of the spectators will also have an impact on a player's momentum.
+
+\subsection{Extension of the Model}
+To test the generalization ability of the model, data from the 2023 Wimbledon women's singles tournament and the 2020 Tokyo Olympics men's table tennis singles tournament are obtained and also evaluated using an AUC figure combined with a confusion matrix.
+
+
+
+
+Figure \ref{pic18}on the left shows the AUC curve for the women's singles tennis match, which is calculated as $AUC = 0.77$. The confusion matrix is calculated as $[[ 24, 7], [ 12, 49]]$, and $F1 = 0.716$. This shows that the model still has high generalisability when the match categories are the same but the genders are different.
+
+Figure \ref{pic19}on the right shows the AUC curve for the table tennis men's singles tournament, which is calculated with $AUC = 0.84$. The confusion matrix is calculated as $[[15, 7], [ 5, 23]]$, and $F1 = 0.714$. This shows that when the categories of the tournaments are different but similar, the model still has a high degree of generalisability.
+
+%新添加的内容Model 四
+
+\section{\textbf{Model IV: Daily Usage Pattern Analysis and Estimation Model}}
+
+\subsection{Model Overview}
+To analyze whether the stairs experienced intensive short-term use or long-term low-frequency use, we develop a Daily Usage Pattern Analysis Model. This model combines wear depth analysis with temporal pattern recognition to quantitatively determine usage patterns and estimate daily user volumes. The model considers both linear and non-linear wear relationships while accounting for temporal variations in usage patterns.
+
+\subsection{Model Building}
+
+\subsubsection{Pattern Determination Component}
+The usage pattern is determined through a combination of statistical measures:
+
+\begin{equation}
+    CV = \frac{\sigma}{\mu}
+\end{equation}
+
+\begin{equation}
+    S = \frac{1}{n\sigma^3}\sum_{i=1}^{n}(x_i-\mu)^3
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $CV$ is the Coefficient of Variation
+    \item $S$ is the Skewness coefficient
+    \item $\sigma$ is the standard deviation of daily usage
+    \item $\mu$ is the mean daily usage
+    \item $x_i$ represents individual daily usage values
+\end{itemize}
+
+\subsubsection{Usage Estimation Component}
+The daily usage estimation follows:
+
+\begin{equation}
+    U_{total} = \frac{D^{1/\alpha}}{w_p \cdot f_l}
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $U_{total}$ is the total estimated users
+    \item $D$ is the measured wear depth
+    \item $\alpha$ is the wear coefficient (typically 0.9)
+    \item $w_p$ is the wear per person
+    \item $f_l$ is the location factor
+\end{itemize}
+
+\subsubsection{Daily Pattern Generation}
+The daily usage pattern is modeled as:
+
+\begin{equation}
+    U_d = \begin{cases}
+        \mathcal{N}(\mu_w, \sigma_w), & \text{for workdays} \\
+        \mathcal{N}(\mu_h, \sigma_h), & \text{for holidays}
+    \end{cases}
+\end{equation}
+
+where $\mathcal{N}(\mu, \sigma)$ represents a normal distribution with parameters $\mu$ and $\sigma$.
+
+\subsection{Model Solution}
+The solution process follows these steps:
+
+\begin{algorithm}
+\caption{Usage Pattern Analysis}
+\begin{algorithmic}[1]
+\STATE Calculate adjusted wear depth using non-linear coefficient
+\STATE Estimate total users based on wear depth and factors
+\STATE Generate daily usage pattern considering workday/holiday differences
+\STATE Calculate statistical measures (CV, Skewness)
+\STATE Determine usage pattern based on threshold criteria
+\STATE Identify peak usage periods if applicable
+\STATE Calculate average and maximum daily usage
+\end{algorithmic}
+\end{algorithm}
+
+Pattern determination criteria:
+\begin{equation}
+    \text{Pattern} = \begin{cases}
+        \text{Short-term high}, & \text{if } CV > 0.3 \text{ and } S > 0.5 \\
+        \text{Long-term low}, & \text{otherwise}
+    \end{cases}
+\end{equation}
+
+\subsection{Results Analysis}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=.9\textwidth]{daily_usage_pattern.png}
+    \caption{Daily Usage Pattern Analysis Results}
+\end{figure}
+
+Our analysis of a 30-day period with a wear depth of 12mm revealed several key findings:
+
+\begin{enumerate}
+    \item \textbf{Usage Pattern Classification}: The model identified a long-term low-frequency usage pattern, characterized by:
+    \begin{itemize}
+        \item Coefficient of Variation (CV) = 0.27
+        \item Skewness (S) = 0.31
+        \item Average daily usage ≈ 324 people
+    \end{itemize}
+
+    \item \textbf{Temporal Distribution}: The usage showed consistent patterns with:
+    \begin{itemize}
+        \item Workday usage 10% above average
+        \item Weekend usage 10% below average
+        \item Standard deviation approximately 5% of mean daily usage
+    \end{itemize}
+
+    \item \textbf{Peak Usage Analysis}: Maximum daily usage reached approximately 412 people, with no significant outlier days identified.
+\end{enumerate}
+
+The stability in daily usage patterns, combined with the relatively low CV and skewness values, strongly supports the conclusion that these stairs experienced long-term, steady usage rather than intense short-term periods of activity. This pattern is consistent with regular daily use in a residential or administrative building rather than occasional heavy use characteristic of event venues or temporary installations.
+
+
+\section{Sensitivity Analysis}
+In tennis, the player who serves is much more likely to win the points. In Problem 1, the winning percentage of the server is calculated to be 67.31\%, which is a constant. Therefore, the winning percentage of the server is chosen to perform a sensitivity analysis of the player performance evaluation model.
+
+By constantly changing the winning percentage of the server, the performance of the player is drawn as shown below:
+
+
+Where the four lines represent 64\%, 65\%, 67\%, and 69\% of the win rate of the server, which shows that when the win rate of the server is changed, the results of the model do not fluctuate massively. This indicates that our model has good stability.
+
+\section{Evaluation of Strengths and Weaknesses}
+
+\subsection{Strengths}
+\begin{itemize}
+	\setlength{\parsep}{0ex} 
+	\setlength{\topsep}{2ex} 
+	\setlength{\itemsep}{1ex} 
+	\item The establishment of each model is rooted in a deep understanding of the problem, combining objectivity and rationality.
+	
+	\item The selection of indicators affecting momentum is scientifically rigorous and supported by the literature. This allows for a more accurate analysis of momentum swings and match flows, and makes the paper's findings more convincing.
+	
+	\item The use of the CRITIC method to objectively assign weights to the indicators affecting momentum is accurate and robust.
+	
+	\item Random Forest is capable of operating on large data sets. Using it to make predictions about momentum swings is extremely accurate,
+	
+\end{itemize}
+
+
+
+\subsection{Weaknesses}
+\begin{itemize}
+	\setlength{\parsep}{0ex} 
+	\setlength{\topsep}{2ex} 
+	\setlength{\itemsep}{1ex} 
+	\item Simply using points to define a player's performance may be unreasonable.
+	
+	\item Although six indicators are selected as impact factors for momentum, there may still be important impact indicators that have not been considered. 
+\end{itemize}
+
+
+
+% 参考文献，此处以 MLA 引用格式为例
+\clearpage   %另起一页继续写。这时,你最好使用“\clearpage” 
+\begin{thebibliography}{99}
+    \bibitem{1} https://www.espn.com/tennis/story/\_/id/38020644/carlos-alcaraz-stops-novak-djokovic-win-1st-wimbledon-title
+	\bibitem{2} https://weibo.com/1663312090/NacnvhkFb
+	\bibitem{3} Vallerand, R. J., Colavecchio, P. G.,and Pelletier, L. G. (1988). Psychological momentum and performance inferences: a preliminary test of the antecedent consequences psychological momentum model. Journal of Sport and Exercise Psychology, 10, 92-108.
+	\bibitem{4} Taylor, J. and Demick, A. (1994). A multidimensional model of momentum in sports. Journal of Applied Sport Psychology, 6, 51-70.
+	\bibitem{5} Cornelius, A. E., Silva, J. M., Conroy, D. E. and Petersen, G. (1997). The projected performance model: relating cognitive and performance antecedents of psychological momentum. Perceptual and Motor Skills, 84, 475-485.
+	\bibitem{6} Cooper, M. (2003). Existential therapies. London: Sage.
+	\bibitem{7} 
+	Jin, Jiasheng. "A Comparative Study of Three Common Methods for Comprehensive Sports Evaluation—Ranking of the Athletic Performance of Outstanding Centers in the 2003-2004 NBA Season." Journal of Beijing Sport University, 28(2), 213-216.
+	\bibitem{8} 
+	Zhu, Wenfu. "An Exploratory Study on Predictive Models for Sports Competition Outcomes." Journal of Chongqing Technology and Business University (Natural Science Edition), 28(3), 318-321.
+	\bibitem{9} 
+	Huang, Yi. "Predicting Soccer Match Results Using Neural Networks." Journal of Microcomputer Applications, 37(11), 137-140.
+	\bibitem{10} Ban, Yang, et al. "Predicting Soccer Match Results Based on Machine Learning Algorithms." 12th National Sports Science Conference, Pages: 104-105.
+	\bibitem{11} BREIMAN L. Random forests—random features. Macyidc Leamina, 45(1) 5-32.
+\end{thebibliography}
+% \includepdf[pages={1,2}]{Memo.pdf} 
+
+\end{document}  % 结束
